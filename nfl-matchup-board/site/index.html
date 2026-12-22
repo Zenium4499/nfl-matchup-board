@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>NFL matchup board</title>
+<meta name="claude:search" content="A weekly NFL matchup board for sports betting research. Pick a game to see each offense's rank against the opposing defense's rank for the run, pass, WR1, WR2, tight end, running back receiving and more, browse the best and worst player spots, sort defense-versus-position rankings, and check a prop line against a player's game log. Turf green with chalk white and flag yellow.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;700;800&family=Saira:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1a12);--ink:light-dark(#12211a,#eef5ef);--mut:light-dark(#53635a,#a5b8ab);--line:light-dark(#d5dfd8,#2a4033);--panel:light-dark(#eef4ef,#14281c);--turf:#17573a;--turf2:#1d6644;--flag:#ffd21f;--soft:light-dark(#17573a,#6fd39d);--softink:light-dark(#fff,#0c1a12);--tough:light-dark(#c2410c,#ff9a62);--toughink:light-dark(#fff,#241005)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+:root{padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Saira,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Saira Condensed","Arial Narrow",sans-serif;line-height:1.05;margin:0}
+h2{font-size:32px;font-weight:800}h3{font-size:22px;font-weight:700}p{margin:8px 0;max-width:68ch}
+.w{max-width:1240px;margin:auto;padding-inline:max(16px,3vw)}
+button,select,input{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--flag);outline-offset:2px}
+.mut{color:var(--mut);font-size:14px}.scroll{overflow-x:auto}[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{background:var(--turf);color:#fff;padding:24px 0 0;background-image:repeating-linear-gradient(90deg,transparent 0 80px,var(--turf2) 80px 160px)}
+header h1{font-size:clamp(36px,7vw,52px);font-weight:800}header p{margin:0;padding:6px 0 16px}
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--turf);color:#fff}
+nav .w{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:center;justify-content:space-between}
+.tabs{display:flex;overflow-x:auto;max-width:100%}.tabs a{flex:none;color:#fff;text-decoration:none;font-weight:600;padding:11px 0;margin-right:20px;border-bottom:4px solid transparent}
+.tabs a[aria-current]{border-color:var(--flag)}
+.seg{display:inline-flex;border-radius:6px;overflow:hidden;background:#0d3a26;margin-block:6px}.seg button{border:0;background:none;color:#fff;min-height:44px;padding:0 14px;font-weight:600;font-size:15px}.seg button[aria-pressed=true]{background:var(--flag);color:#12211a}
+</style>
+<header><div class="w"><h1>NFL matchup board</h1><p id="sub">Loading this week's games…</p></div></header>
+<nav><div class="w"><div class="tabs"><a href="#games">Games</a><a href="#spots">Best spots</a><a href="#defense">Defense ranks</a><a href="#lines">Line check</a></div>
+<div class="seg" id="win" role="group" aria-label="Stats window"><button data-v="s">Full season</button><button data-v="l">Last 5</button></div></div></nav>
+<main>
+<style>
+main section{padding-block:24px 48px}
+.gs{display:flex;gap:8px;overflow-x:auto;padding:4px 4px 12px;margin-inline:-4px}
+.gs button{flex:none;min-width:128px;white-space:nowrap;text-align:left;border:0;border-radius:8px;background:var(--panel);padding:10px 12px;line-height:1.3;font-size:13px}
+.gs b{display:block;font:700 21px "Saira Condensed",sans-serif}.gs button[aria-pressed=true]{background:var(--turf);color:#fff}
+.gh{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px 32px;align-items:end;margin:16px 0}
+.odds{display:flex;gap:24px;flex-wrap:wrap}.odds div{font-size:14px;color:var(--mut)}.odds b{display:block;font:700 26px/1.1 "Saira Condensed",sans-serif;color:var(--ink)}
+.two{display:grid;gap:36px}@media(min-width:960px){.two{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.side h3{background:var(--turf);color:#fff;padding:12px;border-radius:8px 8px 0 0}
+.r,.rh{display:grid;grid-template-columns:minmax(0,1fr) 66px 66px 62px;gap:8px;align-items:center;padding:9px 4px}
+.rh{font-size:13px;color:var(--mut);border-bottom:2px solid var(--line);text-align:center}.rh span:first-child{text-align:left}
+details.m{border-bottom:1px solid var(--line)}details.m summary{list-style:none;cursor:pointer}details.m summary::-webkit-details-marker{display:none}
+.r b{font-weight:600;line-height:1.2;display:block}.r small{color:var(--mut);font-size:13px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.c{text-align:center;border-radius:6px;background:var(--panel);padding:3px 2px;line-height:1.15;font-size:13px}.c strong{display:block;font:700 21px/1 "Saira Condensed",sans-serif}
+.soft{background:var(--soft);color:var(--softink)}.tough{background:var(--tough);color:var(--toughink)}
+.v{font-size:13px;font-weight:600;text-align:center}
+.x{background:var(--panel);border-radius:8px;padding:12px;margin:0 0 12px;font-size:14px}.x p{margin:0 0 6px}
+.warn{background:var(--flag);color:#12211a;border-radius:6px;padding:8px 12px;font-size:14px;margin:8px 0}
+.bars{display:flex;gap:3px;align-items:end;height:88px;position:relative}.bars i{flex:1;max-width:44px;font-style:normal;text-align:center;font-size:13px;line-height:1.2;display:flex;flex-direction:column;justify-content:end;height:100%}.bars i u{display:block;background:var(--mut);border-radius:2px 2px 0 0;min-height:2px}.bars i.hit u{background:var(--soft)}
+</style>
+<section id="v-games" class="w"><div class="gs" id="gs"></div><div id="gd"></div></section>
+<style>
+.bt{display:grid;gap:8px;margin:16px 0 8px;max-width:760px}.bt div{display:grid;grid-template-columns:minmax(0,1fr);gap:2px;font-size:15px}
+.bt span{height:26px;background:var(--panel);border-radius:4px;position:relative;display:block}.bt u{position:absolute;inset:0 auto 0 0;background:var(--mut);border-radius:4px}.bt u.t{background:var(--tough)}.bt u.s{background:var(--soft)}.bt em{position:absolute;left:50%;top:-2px;bottom:-2px;border-left:2px dashed var(--ink)}
+.f{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}.f select,.f input,.fl select,.fl input{min-height:44px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:0 10px;font-size:16px;max-width:100%}
+.sp{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:12px}
+.sp article{background:var(--panel);border-radius:8px;padding:14px}.sp header2{display:block}.sp h3{font-size:23px}.sp .k{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.sp .c{background:var(--bg);padding:8px 4px}.sp .c.soft{background:var(--soft)}.sp .c.tough{background:var(--tough)}.sp p{font-size:14px;margin:4px 0}
+.sp button,.go{border:0;background:none;text-decoration:underline;padding:0;min-height:44px;font-weight:600;font-size:15px}
+</style>
+<section id="v-spots" class="w" hidden><h2>Matchups have been a small push, not a sure thing</h2>
+<p>How often starters beat their own typical game (their median to that point) in Weeks 7 to <span id="lw">15</span>, by the opponent's schedule-adjusted rank against their role, using only games played before each week. The dashed line is 50%.</p>
+<div class="bt" id="bt"></div>
+<p class="mut">A top offense facing a soft defense has not beaten its usual numbers more often than not, likely because it was already producing. The clearest signal is the last bar: be wary of star offenses against top defenses. The median stands in for a prop line here; it is not a sportsbook line, and sample sizes are modest.</p>
+<div class="f"><select id="kind" aria-label="Type of spot"><option value="good">Good spots</option><option value="trap">Tough spots to avoid</option></select><select id="role" aria-label="Role"></select><select id="gf" aria-label="Game"></select></div>
+<p class="mut" id="spn"></p><div class="sp" id="sp"></div></section>
+<style>
+table{border-collapse:separate;border-spacing:2px;font-size:14px}th button{border:0;background:none;font-weight:600;font-size:13px;min-height:44px;padding:0 6px;white-space:nowrap}th button[aria-pressed=true]{text-decoration:underline;text-decoration-thickness:3px}
+#dt td{text-align:center;min-width:58px;padding:5px 4px;border-radius:4px;background:var(--panel);line-height:1.15;font-size:13px}#dt td strong{display:block;font:700 18px/1 "Saira Condensed",sans-serif}#dt td.soft{background:var(--soft)}#dt td.tough{background:var(--tough)}
+#dt th:first-child{position:sticky;left:0;background:var(--bg);text-align:left;padding-right:8px;z-index:1}
+.key{display:flex;gap:8px;flex-wrap:wrap;font-size:14px;margin:12px 0}.key span{padding:3px 10px;border-radius:4px}
+</style>
+<section id="v-defense" class="w" hidden><h2>What each defense gives up</h2><p>Rank 1 is the stingiest. Ranks are adjusted for the offenses each team has faced. The small number is the adjusted amount allowed per game, except sack rate and red zone touchdown rate, which are percentages. Tap a column to sort.</p>
+<div class="key"><span class="tough">1–8 tough</span><span style="background:var(--panel)">9–24 middle</span><span class="soft">25–32 soft</span></div><div class="scroll"><table id="dt"></table></div></section>
+<style>
+.fl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px;margin:16px 0}.fl label{font-size:14px;font-weight:600;display:grid;gap:4px}.fl select,.fl input{width:100%;font-weight:400}
+.big{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:16px 0}.big div{background:var(--panel);border-radius:8px;padding:12px;font-size:14px}.big b{display:block;font:800 36px/1 "Saira Condensed",sans-serif}
+#lc .bars{height:200px;margin-top:20px}
+footer{background:var(--turf);color:#fff;padding:24px 0 36px;font-size:14px}footer p{max-width:80ch}
+</style>
+<section id="v-lines" class="w" hidden><h2>Check a line against the game log</h2><p>Type in the number from your sportsbook to see how often the player has cleared it.</p>
+<div class="fl"><label>Player<select id="pl"></select></label><label>Stat<select id="stt"></select></label><label>Line<input id="ln" type="number" inputmode="decimal" step="0.5" min="0"></label><label>Odds for the over<input id="od" type="text" inputmode="text" value="-110"></label></div><div id="lc"></div></section>
+</main>
+<footer><div class="w"><p><b>How it works.</b> Every rank is adjusted for schedule. Each game is compared with what that opponent usually allows or produces in the same category, so 250 passing yards against a top pass defense counts for more than 250 against a weak one. The same goes for defenses, by role. Ranks run 1 to 32. For offenses, 1 is the most productive; for defenses, 1 allows the least. WR1, WR2 and other WRs are set each week by targets per game among the receivers who played, so this follows roles, not who a cornerback covered. A spot's score averages the offense's rank and the defense's softness, from 0 to 100.</p><p><b>What it leaves out.</b> <span id="out">Prop lines, weather and this week's injury reports.</span> Projected quarterbacks and game odds come from the schedule file and can move. Check both before betting.</p><p>Data: nflverse play-by-play, player stats and schedules. <span id="asof"></span>. <span id="upd">This page does not update itself.</span> 21+ where legal. Problem gambling help: 1-800-GAMBLER.</p></div></footer>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const CAT=[['run','Run game','yds','run defense'],['pass','Pass game','yds','pass defense'],['WR1','WR1','yds','WR1s'],['WR2','WR2','yds','WR2s'],['WR3','Other WRs','yds','other WRs'],['TE','Tight ends','yds','tight ends'],['RBrun','RB rushing','yds','RB rushing'],['RBrec','RB receiving','yds','RB receiving'],['QBrun','QB rushing','yds','QB rushing'],['deep','Deep passing (20+ air yards)','yds','deep passing'],['sack','Sack rate','%','sacks'],['rz','Red zone TD rate','%','red zone'],['pts','Scoring','pts','points']];
+const ROLE={QB:['pass','QBrun'],RB1:['RBrun','RBrec'],RB2:['RBrun','RBrec'],WR1:['WR1'],WR2:['WR2'],WR3:['WR3'],TE:['TE']},CP={run:['RB1','RB2'],pass:['QB'],WR1:['WR1'],WR2:['WR2'],WR3:['WR3'],TE:['TE'],RBrun:['RB1','RB2'],RBrec:['RB1','RB2'],QBrun:['QB'],deep:['WR1','WR2']};
+const IX={pass:2,run:7,RBrun:7,QBrun:7,WR1:11,WR2:11,WR3:11,TE:11,RBrec:11,deep:11};
+const STT={QB:[['Passing yards',2],['Passing TDs',3],['Completions',4],['Pass attempts',5],['Interceptions',6],['Rushing yards',7]],RB:[['Rushing yards',7],['Carries',8],['Receiving yards',11],['Receptions',9],['Rush + rec yards','rr'],['Touchdowns',12]],R:[['Receiving yards',11],['Receptions',9],['Targets',10],['Touchdowns',12]]};
+let M,G,T={},P,win='s',cur,sort='pass',LG={};
+const store={get(k){try{return JSON.parse(localStorage.getItem('mb-'+k))}catch{return null}},set(k,v){try{localStorage.setItem('mb-'+k,JSON.stringify(v))}catch{}}};
+const val=(l,i)=>i==='rr'?l[7]+l[11]:l[i],avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0,med=a=>{const s=[...a].sort((x,y)=>x-y),n=s.length;return n?(s[(n-1)>>1]+s[n>>1])/2:0};
+const cls=r=>r>=25?'soft':r<=8?'tough':'',cat=c=>CAT.find(x=>x[0]===c),u=c=>cat(c)[2]==='%'?'%':'';
+const opp=t=>{const g=G.find(g=>g.wk===M.week&&(g.a===t||g.h===t));return g&&[g.a===t?g.h:g.a,g]};
+const score=(o,d)=>Math.round((32-o+d-1)/62*100);
+const word=(o,d)=>{const s=score(o,d);return s>=75?'Strong edge':s>=60?'Edge':s>=40?'Even':s>=25?'Defense':'Strong D'};
+const chip=(x,c,k='')=>`<span class="c ${k}"><strong>#${x[1]}</strong>${x[0]}${u(c)}</span>`;
+const bars=(a,i,line)=>{const v=a.map(l=>val(l,i)),m=Math.max(...v,line||0,1);return `<div class="bars">${a.map((l,j)=>`<i class="${line!=null&&v[j]>line?'hit':''}">${v[j]}<u style="height:${Math.max(0,v[j]/m*62)}%"></u><span class="mut" style="font-size:13px">${l[0]}</span></i>`).join('')}</div>`};
+const qbw=t=>{const p=P.find(p=>p.t===t&&p.r==='QB');return (p?.st?`<p class="warn">${esc(p.n)} is listed ${p.st} on the injury report.</p>`:'')+T[t].qbs<3?`<p class="warn">${esc(T[t].qb)} is the projected ${esc(T[t].n)} quarterback and started only ${T[t].qbs} of their last 5 games, so their offense ranks may not fit.</p>`:p?.note?`<p class="warn">${esc(p.n)} is listed as the ${esc(T[t].n)} quarterback. ${esc(p.note)}, so confirm who starts.</p>`:''};
+const fav=g=>g.spread==null?'–':g.spread>0?`${g.h} -${g.spread}`:g.spread<0?`${g.a} ${g.spread}`:'Pick';
+function side(o,d){const O=T[o][win+'o'],D=T[d][win+'d'];
+ return `<div class="side"><h3>${esc(T[o].n)} offense vs ${esc(T[d].n)} defense</h3>${qbw(o)}<div class="rh"><span>Adjusted for opponents. Tap for detail</span><span>Offense</span><span>Defense</span><span>Lean</span></div>`+CAT.map(([c,n,un,dn])=>{
+  const a=O[c],b=D[c],ps=P.filter(p=>p.t===o&&(CP[c]||[]).includes(p.r)),s=T[d].sd[c],l=T[d].ld[c],lg=avg(Object.values(T).map(t=>t[win+'d'][c][0]));
+  let x=`<p>${esc(T[d].n)} rank vs ${dn}: <b style="display:inline">#${s[1]}</b> for the season, <b style="display:inline">#${l[1]}</b> over the last 5. League average ${lg.toFixed(1)}${u(c)}.</p><p>Before adjusting for opponents: ${esc(T[o].n)} ${c==='pts'?'offense':n+' production only'} #${a[6]} (${a[5]}${u(c)}), ${esc(T[d].n)} defense #${b[6]} (${b[5]}${u(c)}).</p>`;
+  if(b[2]!=null){const w={run:'per carry',RBrun:'per carry',QBrun:'per carry',pass:'per dropback'}[c]||'per target';x+=`<p>Allows ${b[2]} yards ${w}${b[4]!=null?` on ${b[4]} ${w.slice(4)}s a game`:''}${b[3]!=null?`, and ${b[3]} touchdowns a game`:''}.</p>`}
+  if(c==='run'||c==='pass')x+=`<p>Expected points allowed per play: ${b[c]??D.epa[c==='run'?0:1]} (lower is better defense).</p>`;
+  x+=ps.map(p=>{const r=p.log.slice(-5);return `<p style="margin-top:12px"><b style="display:inline">${esc(p.n)}</b> ${p.r}${p.st?' <b style="display:inline">('+p.st+')</b>':''}, ${{run:'rushing',RBrun:'rushing',QBrun:'rushing',pass:'passing'}[c]||'receiving'} yards by week, last ${r.length}. Season average ${avg(p.log.map(z=>val(z,IX[c]))).toFixed(1)}.${p.note?' <b style="display:inline">'+esc(p.note)+'.</b>':''}</p>${bars(r,IX[c])}`}).join('');
+  return `<details class="m"><summary class="r"><span><b>${n}</b><small>${ps.map(p=>esc(p.n)+(p.st?' ('+p.st+')':p.note?' (check status)':'')).join(', ')||({sack:'Rate allowed vs rate produced',rz:'Drives inside the 20',pts:'Per game'}[c])}</small></span>${chip(a,c)}${chip(b,c,cls(b[1]))}<span class="v">${word(a[1],b[1])}</span></summary><div class="x">${x}</div></details>`}).join('')+'</div>'}
+function games(){$('gs').innerHTML=G.map(g=>`<button data-g="${g.id}" aria-pressed="${g.id===cur}"><b>${g.a} @ ${g.h}</b>${g.wk<M.week?'Week '+g.wk+', '+esc(g.day):esc(g.day)}<br>${esc(g.time)}</button>`).join('');
+ const g=G.find(x=>x.id===cur),h=(g.total+g.spread)/2,a=(g.total-g.spread)/2;
+ $('gd').innerHTML=`<div class="gh"><div><h2>${esc(T[g.a].n)} at ${esc(T[g.h].n)}</h2><p class="mut">${T[g.a].rec} at ${T[g.h].rec}. ${esc(g.day)}, ${esc(g.time)}. ${esc(T[g.a].qb)} vs ${esc(T[g.h].qb)}.</p></div><div class="odds"><div><b>${fav(g)}</b>Spread</div><div><b>${g.total}</b>Total</div><div><b>${g.a} ${a.toFixed(1)}, ${g.h} ${h.toFixed(1)}</b>Implied score</div></div></div><div class="two">${side(g.a,g.h)}${side(g.h,g.a)}</div>`}
+function spotRows(){const R=[];for(const p of P){const m=opp(p.t);if(!m||p.note||p.st==='Out'||p.r==='RB2'||p.r==='WR3')continue;for(const c of ROLE[p.r]){if(avg(p.log.map(l=>l[IX[c]]))<(c==='pass'?150:c==='RBrun'?35:15))continue;const o=T[p.t][win+'o'][c],d=T[m[0]][win+'d'][c];R.push({p,c,o,d,opp:m[0],g:m[1],s:score(o[1],d[1])})}}return R}
+function spots(){const k=$('kind').value,r=$('role').value,gf=$('gf').value;
+ let R=spotRows().filter(x=>(r==='all'||x.c===r)&&(gf==='all'||x.g.id===gf));
+ R=k==='good'?R.filter(x=>x.o[1]<=16&&x.d[1]>=20).sort((a,b)=>b.s-a.s):R.filter(x=>x.o[1]<=16&&x.d[1]<=8).sort((a,b)=>a.d[1]-b.d[1]||a.o[1]-b.o[1]);
+ $('spn').textContent=`${R.length} ${k==='good'?'spots where a top-16 offense meets a bottom-13 defense':'spots where a top-16 offense meets a top-8 defense'} for that role, Week ${M.week}. Players ruled out or who missed their last game are left out.`;
+ $('sp').innerHTML=R.map(x=>{const v=x.p.log.map(l=>val(l,IX[x.c])),lg=avg(Object.values(T).map(t=>t[win+'d'][x.c][0])),pc=Math.round((x.d[0]/lg-1)*100);return `<article><h3>${esc(x.p.n)}${x.p.st?' ('+x.p.st+')':''}</h3><p class="mut">${x.p.t} ${x.p.r}, ${x.g.a===x.p.t?'at':'vs'} ${x.opp}. ${cat(x.c)[1]}. Score ${x.s}</p><div class="k"><span class="c"><strong>#${x.o[1]}</strong>${x.p.t} ${cat(x.c)[1]} only<br>${x.o[0]} adjusted yds<br>#${x.o[6]} unadjusted</span><span class="c ${cls(x.d[1])}"><strong>#${x.d[1]}</strong>${x.opp} defense<br>allows ${x.d[0]} adjusted<br>#${x.d[6]} unadjusted</span></div><p>${x.opp} allows ${Math.abs(pc)}% ${pc<0?'less':'more'} than average here, adjusted for who they have played.</p><p>${esc(x.p.n)}: ${avg(v).toFixed(1)} a game, median ${med(v)}, last 5 average ${avg(v.slice(-5)).toFixed(1)}.</p>${T[x.p.t].qbs<3?`<p class="warn">New quarterback: ${esc(T[x.p.t].qb)}</p>`:''}<button data-l="${esc(x.p.id)}" data-i="${IX[x.c]}">Check a line</button></article>`}).join('')||'<p>No spots match. Try another role, game or window.</p>'}
+function defense(){const ts=Object.values(T).sort((a,b)=>b[win+'d'][sort][1]-a[win+'d'][sort][1]);
+ $('dt').innerHTML='<thead><tr><th>Team</th>'+CAT.map(c=>`<th><button data-s="${c[0]}" aria-pressed="${c[0]===sort}">${c[0]==='deep'?'Deep pass':c[0]==='rz'?'Red zone':c[0]==='RBrec'?'RB catch':c[0]==='RBrun'?'RB rush':c[0]==='QBrun'?'QB rush':c[0]==='sack'?'Sacks':c[0]==='run'?'Run':c[0]==='pass'?'Pass':c[0]==='WR3'?'Other WR':c[0]==='pts'?'Points':c[0]}</button></th>`).join('')+'</tr></thead><tbody>'+ts.map(t=>`<tr><th>${t.t}</th>${CAT.map(c=>{const x=t[win+'d'][c[0]];return `<td class="${cls(x[1])}"><strong>${x[1]}</strong>${x[0]}${u(c[0])}</td>`}).join('')}</tr>`).join('')+'</tbody>'}
+const sk=p=>STT[p.r==='QB'?'QB':p.r.startsWith('RB')?'RB':'R'];
+function setP(id,i,line){const p=P.find(x=>x.id===id)||P[0];$('pl').value=p.id;const S=sk(p);$('stt').innerHTML=S.map(s=>`<option value="${s[1]}">${s[0]}</option>`).join('');if(S.some(s=>String(s[1])===String(i)))$('stt').value=i;setL(line)}
+function setL(line){const p=P.find(x=>x.id===$('pl').value),i=$('stt').value;$('ln').value=line??Math.floor(med(p.log.map(l=>val(l,i==='rr'?i:+i))))+.5;lines()}
+function lines(){const p=P.find(x=>x.id===$('pl').value),i=$('stt').value==='rr'?'rr':+$('stt').value,L=parseFloat($('ln').value),o=parseFloat($('od').value);store.set('line',[p.id,i,$('ln').value,$('od').value]);
+ if(!(L>=0)){$('lc').innerHTML='<p>Enter a line to see the hit rate.</p>';return}
+ const v=p.log.map(l=>val(l,i)),h=a=>a.filter(x=>x>L).length,l5=v.slice(-5),be=Math.abs(o)>=100?(o<0?-o/(-o+100):100/(o+100))*100:null,m=opp(p.t),r=p.r,c=i===2||(i>=3&&i<=6)?'pass':r==='QB'?'QBrun':r.startsWith('RB')?([9,11].includes(i)?'RBrec':'RBrun'):r,d=m&&T[m[0]];
+ $('lc').innerHTML=`<div class="big"><div><b>${h(v)} of ${v.length}</b>over ${L} this season (${Math.round(h(v)/v.length*100)}%)</div><div><b>${h(l5)} of ${l5.length}</b>over in his last ${l5.length}</div><div><b>${be?be.toFixed(1)+'%':'–'}</b>${be?'needed to break even at these odds':'Enter odds like -110 or +120'}</div>${d?`<div><b>#${d.sd[c][1]}</b>${d.t} ${c==='pass'?'':'vs '}${cat(c)[3]} this season, #${d.ld[c][1]} over the last 5</div>`:''}</div>${p.st?`<p class="warn">Injury report: ${p.st}.</p>`:''}${p.note?`<p class="warn">${esc(p.note)}. Check his status.</p>`:''}<p>Average ${avg(v).toFixed(1)}, median ${med(v)}. Green bars cleared the line; numbers below are weeks.</p>${bars(p.log,i,L)}<p class="mut">A few games can swing a hit rate a lot. Past results do not set the odds of the next game.</p>`}
+function view(){const n=['games','spots','defense','lines'].includes(location.hash.slice(1))?location.hash.slice(1):'games';for(const s of document.querySelectorAll('main section'))s.hidden=s.id!=='v-'+n;for(const a of document.querySelectorAll('.tabs a'))a.hash==='#'+n?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')}
+function draw(){for(const b of $('win').children)b.setAttribute('aria-pressed',b.dataset.v===win);games();spots();defense()}
+fetch('data.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(D=>{M=D.find(x=>x.k==='meta');G=D.filter(x=>x.k==='game');for(const t of D)if(t.k==='team')T[t.t]=t;P=D.filter(x=>x.k==='player');
+ win=store.get('win')==='l'?'l':'s';cur=(G.find(g=>g.id===store.get('game'))||G.find(g=>g.wk===M.week)).id;
+ $('sub').textContent=`Week ${M.week}${G.some(g=>g.wk<M.week)?`, plus the rest of Week ${M.week-1}`:''}. ${M.asof}.`;$('lw').textContent=M.week-1;
+ if(M.inj){$('out').textContent="Prop lines and weather. Injury statuses come from official reports and can lag late news and game-day inactives.";$('upd').textContent='This page updates automatically.'}$('asof').textContent=M.asof;
+ $('role').innerHTML='<option value="all">All roles</option>'+['pass','RBrun','RBrec','WR1','WR2','TE','QBrun'].map(c=>`<option value="${c}">${cat(c)[1]}</option>`).join('');
+ $('gf').innerHTML='<option value="all">All games</option>'+G.filter(g=>g.wk===M.week).map(g=>`<option value="${g.id}">${g.a} @ ${g.h}</option>`).join('');
+ $('bt').innerHTML=[['tough','Defense ranked 1–8','t'],['mid','Defense ranked 9–24',''],['soft','Defense ranked 25–32','s'],['edge','Top-10 offense vs defense ranked 23–32','s'],['trap','Top-10 offense vs top-10 defense','t']].map(([k,n,c])=>`<div>${n}: ${M.bt[k].p}% of ${M.bt[k].n} games<span><u class="${c}" style="width:${M.bt[k].p}%"></u><em></em></span></div>`).join('');
+ $('pl').innerHTML=Object.keys(T).map(t=>`<optgroup label="${esc(T[t].n)}">${P.filter(p=>p.t===t).map(p=>`<option value="${esc(p.id)}">${esc(p.n)} (${p.r})</option>`).join('')}</optgroup>`).join('');
+ draw();const s=store.get('line')||(z=>z&&[z.p.id,IX[z.c]])(spotRows().sort((a,b)=>b.s-a.s)[0]);setP(s?.[0],s?.[1],s?.[2]);if(s?.[3]){$('od').value=s[3];lines()}
+ $('win').onclick=e=>{const v=e.target.dataset.v;if(v){win=v;store.set('win',v);draw()}};
+ $('gs').onclick=e=>{const b=e.target.closest('button');if(b){const x=$('gs').scrollLeft;cur=b.dataset.g;store.set('game',cur);games();$('gs').scrollLeft=x}};
+ for(const i of['kind','role','gf'])$(i).onchange=spots;
+ $('sp').onclick=e=>{const b=e.target.closest('button');if(b){setP(b.dataset.l,b.dataset.i);location.hash='lines';scrollTo(0,0)}};
+ $('dt').onclick=e=>{const b=e.target.closest('button');if(b){sort=b.dataset.s;defense()}};
+ $('pl').onchange=()=>setP($('pl').value);$('stt').onchange=()=>setL();$('ln').oninput=$('od').oninput=lines;
+}).catch(e=>{console.error(e);$('sub').textContent='The stats file did not load. Reload the page to try again.'});
+addEventListener('hashchange',view);view();
+}
+</script></body></html>
