@@ -1,0 +1,30 @@
+name: Update board
+on:
+  push: {branches: [main]}
+  workflow_dispatch:
+  schedule:
+    - {cron: '17 9 * * *', timezone: America/New_York}
+    - {cron: '17 18 * * *', timezone: America/New_York}
+    - {cron: '17 21 * * *', timezone: America/New_York}
+permissions: {contents: write, pages: write, id-token: write}
+concurrency: {group: board, cancel-in-progress: false}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    environment: {name: github-pages, url: '${{ steps.deploy.outputs.page_url }}'}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: {python-version: '3.12'}
+      - run: pip install pandas numpy pyarrow
+      - run: bash nfl-matchup-board/scripts/build.sh
+      - name: Save new data
+        run: |
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add nfl-matchup-board/site/data.json
+          git diff --cached --quiet || (git commit -m "Update data" && git push)
+      - uses: actions/upload-pages-artifact@v4
+        with: {path: nfl-matchup-board/site}
+      - id: deploy
+        uses: actions/deploy-pages@v5
