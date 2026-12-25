@@ -12,6 +12,9 @@ for r in up.itertuples():
     qb[r.home_team]=r.home_qb_name if r.week==WK or r.home_team not in qb else qb[r.home_team];qb[r.away_team]=r.away_qb_name if r.week==WK or r.away_team not in qb else qb[r.away_team]
     d=pd.Timestamp(r.gameday+' '+r.gametime)
     R.append({'k':'game','id':f'{r.away_team}-{r.home_team}','wk':int(r.week),'day':d.strftime('%a %b ')+str(d.day),'time':d.strftime('%I:%M %p').lstrip('0')+' ET','a':r.away_team,'h':r.home_team,'spread':r.spread_line,'total':r.total_line,'aml':r.away_moneyline,'hml':r.home_moneyline,'roof':'' if pd.isna(r.roof) else r.roof})
+# teams that already played this week have no upcoming game: use their last starter
+for r in g[g.home_score.notna()].sort_values('gameday',ascending=False).itertuples():
+    qb.setdefault(r.home_team,r.home_qb_name);qb.setdefault(r.away_team,r.away_qb_name)
 for T in sorted(NM):
     o={'k':'team','t':T,'n':NM[T]}
     for win in 'sl':
