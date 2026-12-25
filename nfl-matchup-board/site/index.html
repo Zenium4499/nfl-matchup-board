@@ -27,7 +27,7 @@ nav .w{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:center;justify-conte
 .seg{display:inline-flex;border-radius:6px;overflow:hidden;background:#0d3a26;margin-block:6px}.seg button{border:0;background:none;color:#fff;min-height:44px;padding:0 14px;font-weight:600;font-size:15px}.seg button[aria-pressed=true]{background:var(--flag);color:#12211a}
 </style>
 <header><div class="w"><h1>NFL matchup board</h1><p id="sub">Loading this week's games…</p></div></header>
-<nav><div class="w"><div class="tabs"><a href="#games">Games</a><a href="#spots">Best spots</a><a href="#defense">Defense ranks</a><a href="#lines">Line check</a></div>
+<nav><div class="w"><div class="tabs"><a href="#games">Games</a><a href="#spots">Best spots</a><a href="#defense">Defense ranks</a><a href="#lines">Line check</a><a href="#picks">Picks</a></div>
 <div class="seg" id="win" role="group" aria-label="Stats window"><button data-v="s">Full season</button><button data-v="l">Last 5</button></div></div></nav>
 <main>
 <style>
@@ -79,6 +79,7 @@ table{border-collapse:separate;border-spacing:2px;font-size:14px}th button{borde
 #lc .bars{height:200px;margin-top:20px}
 footer{background:var(--turf);color:#fff;padding:24px 0 36px;font-size:14px}footer p{max-width:80ch}
 </style>
+<section id="v-picks" class="w" hidden><h2>Lines worth a look</h2><p>Lists a player when his last 5 and last 10 games both lean the same way against the current DraftKings line, and the defense is not at the opposite extreme. This is a screen, not a tested winning method: books already price in form and matchup. Confirm the line and injury news before betting.</p><div id="pk"></div></section>
 <section id="v-lines" class="w" hidden><h2>Check a line against the game log</h2><p>Type in the number from your sportsbook to see how often the player has cleared it.</p>
 <div class="fl"><label>Player<select id="pl"></select></label><label>Stat<select id="stt"></select></label><label>Line<input id="ln" type="number" inputmode="decimal" step="0.5" min="0"></label><label>Odds for the over<input id="od" type="text" inputmode="text" value="-110"></label></div><div id="lc"></div></section>
 </main>
@@ -122,13 +123,20 @@ function defense(){const ts=Object.values(T).sort((a,b)=>b[win+'d'][sort][1]-a[w
  $('dt').innerHTML='<thead><tr><th>Team</th>'+CAT.map(c=>`<th><button data-s="${c[0]}" aria-pressed="${c[0]===sort}">${c[0]==='deep'?'Deep pass':c[0]==='rz'?'Red zone':c[0]==='RBrec'?'RB catch':c[0]==='RBrun'?'RB rush':c[0]==='QBrun'?'QB rush':c[0]==='sack'?'Sacks':c[0]==='run'?'Run':c[0]==='pass'?'Pass':c[0]==='WR3'?'Other WR':c[0]==='pts'?'Points':c[0]}</button></th>`).join('')+'</tr></thead><tbody>'+ts.map(t=>`<tr><th>${t.t}</th>${CAT.map(c=>{const x=t[win+'d'][c[0]];return `<td class="${cls(x[1])}"><strong>${x[1]}</strong>${x[0]}${u(c[0])}</td>`}).join('')}</tr>`).join('')+'</tbody>'}
 const sk=p=>STT[p.r==='QB'?'QB':p.r.startsWith('RB')?'RB':'R'];
 function setP(id,i,line){const p=P.find(x=>x.id===id)||P[0];$('pl').value=p.id;const S=sk(p);$('stt').innerHTML=S.map(s=>`<option value="${s[1]}">${s[0]}</option>`).join('');if(S.some(s=>String(s[1])===String(i)))$('stt').value=i;setL(line)}
-function setL(line){const p=P.find(x=>x.id===$('pl').value),i=$('stt').value;$('ln').value=line??Math.floor(med(p.log.map(l=>val(l,i==='rr'?i:+i))))+.5;lines()}
+function setL(line){const p=P.find(x=>x.id===$('pl').value),i=$('stt').value;const book=Object.entries(p.prop||{}).find(([k])=>MK[k]&&MK[k][0]==i);$('ln').value=line??(book?book[1][0]:Math.floor(med(p.log.map(l=>val(l,i==='rr'?i:+i))))+.5);lines()}
 function lines(){const p=P.find(x=>x.id===$('pl').value),i=$('stt').value==='rr'?'rr':+$('stt').value,L=parseFloat($('ln').value),o=parseFloat($('od').value);store.set('line',[p.id,i,$('ln').value,$('od').value]);
  if(!(L>=0)){$('lc').innerHTML='<p>Enter a line to see the hit rate.</p>';return}
  const v=p.log.map(l=>val(l,i)),h=a=>a.filter(x=>x>L).length,l5=v.slice(-5),be=Math.abs(o)>=100?(o<0?-o/(-o+100):100/(o+100))*100:null,m=opp(p.t),r=p.r,c=i===2||(i>=3&&i<=6)?'pass':r==='QB'?'QBrun':r.startsWith('RB')?([9,11].includes(i)?'RBrec':'RBrun'):r,d=m&&T[m[0]];
  $('lc').innerHTML=`<div class="big"><div><b>${h(v)} of ${v.length}</b>over ${L} this season (${Math.round(h(v)/v.length*100)}%)</div><div><b>${h(l5)} of ${l5.length}</b>over in his last ${l5.length}</div><div><b>${be?be.toFixed(1)+'%':'–'}</b>${be?'needed to break even at these odds':'Enter odds like -110 or +120'}</div>${d?`<div><b>#${d.sd[c][1]}</b>${d.t} ${c==='pass'?'':'vs '}${cat(c)[3]} this season, #${d.ld[c][1]} over the last 5</div>`:''}</div>${p.st?`<p class="warn">Injury report: ${p.st}.</p>`:''}${p.note?`<p class="warn">${esc(p.note)}. Check his status.</p>`:''}<p>Average ${avg(v).toFixed(1)}, median ${med(v)}. Green bars cleared the line; numbers below are weeks.</p>${bars(p.log,i,L)}<p class="mut">A few games can swing a hit rate a lot. Past results do not set the odds of the next game.</p>`}
-function view(){const n=['games','spots','defense','lines'].includes(location.hash.slice(1))?location.hash.slice(1):'games';for(const s of document.querySelectorAll('main section'))s.hidden=s.id!=='v-'+n;for(const a of document.querySelectorAll('.tabs a'))a.hash==='#'+n?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')}
-function draw(){for(const b of $('win').children)b.setAttribute('aria-pressed',b.dataset.v===win);games();spots();defense()}
+const MK={player_pass_yds:[2,'passing yards'],player_rush_yds:[7,'rushing yards'],player_reception_yds:[11,'receiving yards']};
+function picks(){const R=[];for(const p of P){const m=opp(p.t);if(!m||!p.prop||p.note||p.st==='Out')continue;
+ for(const [k,[line,ov,un]] of Object.entries(p.prop)){if(!MK[k])continue;const [i,label]=MK[k],c=i===2?'pass':i===7?(p.r==='QB'?'QBrun':'RBrun'):p.r.startsWith('RB')?'RBrec':p.r;
+  const d=T[m[0]][win+'d'][c];if(!d)continue;const v=p.log.map(l=>l[i]),a=v.slice(-10),b=v.slice(-5);if(a.length<5)continue;
+  const n=x=>x.filter(y=>y>line).length,f=x=>n(x)/x.length,over=f(a)>=.6&&f(b)>=.6&&d[1]>8,under=f(a)<=.4&&f(b)<=.4&&d[1]<25;
+  if(over||under)R.push({p,m,line,label,d,c,side:over?'Over':'Under',odds:over?ov:un,a,b,hit:x=>over?n(x):x.length-n(x),s:over?f(a)+f(b):2-f(a)-f(b)})}}
+ $('pk').innerHTML=R.sort((x,y)=>y.s-x.s).map(x=>`<p style="border-top:1px solid var(--line);padding-top:10px"><b>${esc(x.p.n)}: ${x.side} ${x.line} ${x.label}</b> (${x.odds??'–'})${x.p.st?' · '+x.p.st:''}<br>${x.side} in ${x.hit(x.b)} of last ${x.b.length} and ${x.hit(x.a)} of last ${x.a.length}. ${esc(T[x.m[0]].n)} rank #${x.d[1]} vs ${cat(x.c)[3]} (1 is toughest).<br><span class="mut">Line as of ${esc(x.p.propat)}</span></p>`).join('')||'<p>No picks right now. Prop lines are pulled within a day of kickoff, and need an Odds API key.</p>'}
+function view(){const n=['games','spots','defense','lines','picks'].includes(location.hash.slice(1))?location.hash.slice(1):'games';for(const s of document.querySelectorAll('main section'))s.hidden=s.id!=='v-'+n;for(const a of document.querySelectorAll('.tabs a'))a.hash==='#'+n?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')}
+function draw(){for(const b of $('win').children)b.setAttribute('aria-pressed',b.dataset.v===win);games();spots();defense();picks()}
 fetch('data.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(D=>{M=D.find(x=>x.k==='meta');G=D.filter(x=>x.k==='game');for(const t of D)if(t.k==='team')T[t.t]=t;P=D.filter(x=>x.k==='player');
  win=store.get('win')==='l'?'l':'s';cur=(G.find(g=>g.id===store.get('game'))||G.find(g=>g.wk===M.week)).id;
  $('sub').textContent=`Week ${M.week}${G.some(g=>g.wk<M.week)?`, plus the rest of Week ${M.week-1}`:''}. ${M.asof}.`;$('lw').textContent=M.week-1;
@@ -137,7 +145,7 @@ fetch('data.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(D=>{M=D.find
  $('gf').innerHTML='<option value="all">All games</option>'+G.filter(g=>g.wk===M.week).map(g=>`<option value="${g.id}">${g.a} @ ${g.h}</option>`).join('');
  $('bt').innerHTML=[['tough','Defense ranked 1–8','t'],['mid','Defense ranked 9–24',''],['soft','Defense ranked 25–32','s'],['edge','Top-10 offense vs defense ranked 23–32','s'],['trap','Top-10 offense vs top-10 defense','t']].map(([k,n,c])=>`<div>${n}: ${M.bt[k].p}% of ${M.bt[k].n} games<span><u class="${c}" style="width:${M.bt[k].p}%"></u><em></em></span></div>`).join('');
  $('pl').innerHTML=Object.keys(T).map(t=>`<optgroup label="${esc(T[t].n)}">${P.filter(p=>p.t===t).map(p=>`<option value="${esc(p.id)}">${esc(p.n)} (${p.r})</option>`).join('')}</optgroup>`).join('');
- draw();const s=store.get('line')||(z=>z&&[z.p.id,IX[z.c]])(spotRows().sort((a,b)=>b.s-a.s)[0]);setP(s?.[0],s?.[1],s?.[2]);if(s?.[3]){$('od').value=s[3];lines()}
+ draw();const s=store.get('line')||(z=>z&&[z.p.id,IX[z.c]])(spotRows().sort((a,b)=>b.s-a.s)[0]);setP(s?.[0],s?.[1],P.find(p=>p.id===s?.[0])?.prop?undefined:s?.[2]);if(s?.[3]){$('od').value=s[3];lines()}
  $('win').onclick=e=>{const v=e.target.dataset.v;if(v){win=v;store.set('win',v);draw()}};
  $('gs').onclick=e=>{const b=e.target.closest('button');if(b){const x=$('gs').scrollLeft;cur=b.dataset.g;store.set('game',cur);games();$('gs').scrollLeft=x}};
  for(const i of['kind','role','gf'])$(i).onchange=spots;
